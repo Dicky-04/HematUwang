@@ -1,0 +1,5 @@
+.DS_Store
+Thumbs.db
+*.log
+# Opsional: uncomment baris di bawah jika tidak ingin meng-upload file Code.gs ke repo GitHub
+# google-apps-script/
