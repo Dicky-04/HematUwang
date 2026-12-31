@@ -2722,6 +2722,44 @@
 
 
     <!-- ====================================================================== -->
+    <!-- MODAL 5B: KONFIRMASI PEMBELIAN WISHLIST                               -->
+    <!-- ====================================================================== -->
+    <div id="confirmBuyWishlistModal"
+        class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div
+            class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-3xl p-5 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-4 text-center">
+            <div
+                class="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-950/60 text-amber-600 mx-auto flex items-center justify-center">
+                <i class="ph-fill ph-shopping-cart text-2xl"></i>
+            </div>
+            <div>
+                <h3 class="font-bold text-base">Yakin Ingin Membeli?</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Barang ini akan dicatat sebagai pengeluaran dan dihapus dari wishlist. Periksa kembali kebutuhanmu sebelum membeli ya! 😊</p>
+            </div>
+            <div class="bg-slate-50 dark:bg-slate-800/60 rounded-2xl p-3 text-left space-y-1">
+                <p class="text-xs text-slate-500 dark:text-slate-400">Barang</p>
+                <p id="confirmBuyName" class="text-sm font-bold text-slate-800 dark:text-slate-100">-</p>
+                <div class="flex justify-between text-xs pt-1">
+                    <span class="text-slate-500 dark:text-slate-400">Harga</span>
+                    <span id="confirmBuyPrice" class="font-bold text-amber-600 dark:text-amber-400">-</span>
+                </div>
+                <div class="flex justify-between text-xs">
+                    <span class="text-slate-500 dark:text-slate-400">Sumber Dana</span>
+                    <span id="confirmBuyEnv" class="font-semibold text-slate-700 dark:text-slate-200">-</span>
+                </div>
+            </div>
+            <div class="space-y-2">
+                <button type="button" id="confirmBuyYesBtn"
+                    class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition flex items-center justify-center gap-1.5">
+                    <i class="ph-bold ph-check-circle"></i> Ya, Beli &amp; Catat
+                </button>
+                <button type="button" onclick="closeConfirmBuyWishlistModal()"
+                    class="w-full py-2 rounded-xl bg-slate-100 dark:bg-slate-800 font-semibold text-xs">Batal, Nanti Dulu</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ====================================================================== -->
     <!-- MODAL 6: KONFLIK SINKRONISASI GOOGLE SHEETS                            -->
     <!-- ====================================================================== -->
     <div id="syncConflictModal"
@@ -7117,6 +7155,32 @@
             );
         }
 
+        let pendingBuyWishlistId = null;
+
+        function openConfirmBuyWishlistModal(id) {
+            const item = appState.wishlist.find(w => String(w.id) === String(id));
+            if (!item) return;
+            pendingBuyWishlistId = id;
+            const fallbackEnv = appState.envelopes.find(e => e.id === 'env_wants') || appState.envelopes[0];
+            const envId = (item.envelopeId && appState.envelopes.some(e => e.id === item.envelopeId))
+                ? item.envelopeId
+                : (fallbackEnv ? fallbackEnv.id : '');
+            const envName = appState.envelopes.find(e => e.id === envId)?.name || 'Pos Kantong';
+            document.getElementById('confirmBuyName').textContent = item.name || '-';
+            document.getElementById('confirmBuyPrice').textContent = formatRupiah(item.price || 0);
+            document.getElementById('confirmBuyEnv').textContent = envName;
+            const modal = document.getElementById('confirmBuyWishlistModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeConfirmBuyWishlistModal() {
+            const modal = document.getElementById('confirmBuyWishlistModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            pendingBuyWishlistId = null;
+        }
+
         function buyWishlistItemNow(id) {
             const item = appState.wishlist.find(w => String(w.id) === String(id));
             if (!item) return;
@@ -7143,6 +7207,12 @@
             refreshAllUI();
             showActionPopup('Pembelian Dicatat', `"${item.name}" (${formatRupiah(item.price)}) dicatat dari pos "${envName}".`, 'add');
         }
+
+        document.getElementById('confirmBuyYesBtn').addEventListener('click', () => {
+            const id = pendingBuyWishlistId;
+            closeConfirmBuyWishlistModal();
+            if (id !== null) buyWishlistItemNow(id);
+        });
 
         function renderWishlist() {
             const totalTarget = (appState.wishlist || []).reduce((s, w) => s + Number(w.price || 0), 0);
@@ -7206,7 +7276,7 @@
                             </div>
                         </div>
                         <div class="grid grid-cols-2 gap-2">
-                            <button onclick="buyWishlistItemNow('${safeId}')" class="py-1.5 px-2 rounded-xl ${isReady ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200'} font-bold text-[11px] flex items-center justify-center gap-1 transition">
+                            <button onclick="openConfirmBuyWishlistModal('${safeId}')" class="py-1.5 px-2 rounded-xl ${isReady ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200'} font-bold text-[11px] flex items-center justify-center gap-1 transition">
                                 <i class="ph-bold ph-shopping-cart"></i> Beli &amp; Catat
                             </button>
                             <button onclick="cancelWishlistItem('${safeId}')" class="py-1.5 px-2 rounded-xl bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 text-rose-600 dark:text-rose-400 font-semibold text-[11px] flex items-center justify-center gap-1 transition">
